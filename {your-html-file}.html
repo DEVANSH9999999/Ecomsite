@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home - EcomSite</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+  <script src="app.module.js"></script>
+  <script src="app.utils.js"></script>
+  <script src="app.data.js"></script>
+  <script src="main.controller.js"></script>
+  <script src="product.controller.js"></script>
+  <script src="profile.controller.js"></script>
+  <script src="ai.controllers.js"></script>
+  <script src="ai.search.service.js"></script>
+  <script src="app.run.js"></script>
+</head>
+<body ng-app="ecomApp" ng-controller="MainController">
+  <header class="amazon-header">
+    <div class="nav-row">
+      <div class="logo-area">
+        <span class="custom-logo" style="font-size:2em; font-weight:bold; color:#232f3e;">🛒 EcomSite</span>
+      </div>
+      <div class="search-area">
+        <select ng-model="selectedCategory" class="nav-category" title="Choose Category">
+          <option value="All">All</option>
+          <option value="None">None</option>
+          <option ng-repeat="cat in categories" ng-if="cat !== 'All'" value="{{cat}}">{{cat}}</option>
+        </select>
+        <input type="text" placeholder="Search products, brands and more..." ng-model="searchQuery" class="nav-search" ng-keyup="enhancedSearch()" />
+        <button class="nav-search-btn" ng-click="enhancedSearch()"><span>🔍</span></button>
+        <!-- AI Search Suggestions -->
+        <div class="ai-search-suggestions" ng-if="searchSuggestions.length > 0">
+          <div ng-repeat="suggestion in searchSuggestions" 
+               ng-click="applySuggestion(suggestion)" 
+               class="suggestion-item">
+            <span class="suggestion-icon">💡</span>
+            {{ suggestion }}
+          </div>
+        </div>
+      </div>
+      <div class="nav-links">
+        <a href="index.html">🏠 Home</a>
+        <a href="cart.html">🛒 Cart ({{ cart.length }})</a>
+        <a href="wishlist.html" ng-if="isLoggedIn()">❤️ Wishlist</a>
+        <a href="profile.html" ng-if="isLoggedIn()">👤 Profile</a>
+        <a href="#" ng-if="isLoggedIn()" ng-click="logout()">Logout</a>
+        <a href="login.html" ng-if="!isLoggedIn()">Login</a>
+      </div>
+    </div>
+  </header>
+
+  <script>
+window.addEventListener('mouseover', initLandbot, { once: true });
+window.addEventListener('touchstart', initLandbot, { once: true });
+var myLandbot;
+function initLandbot() {
+  if (!myLandbot) {
+    var s = document.createElement('script');
+    s.type = "module"
+    s.async = true;
+    s.addEventListener('load', function() {
+      var myLandbot = new Landbot.Livechat({
+        configUrl: 'https://storage.googleapis.com/landbot.online/v3/H-3129967-Z72LY0ZXRQ8LNQOV/index.json',
+      });
+    });
+    s.src = 'https://cdn.landbot.io/landbot-3/landbot-3.0.0.mjs';
+    var x = document.getElementsByTagName('script')[0];
+    x.parentNode.insertBefore(s, x);
+  }
+}
+</script>
+
+  <!-- Hero Banner -->
+  <section class="hero-banner">
+    <img src="https://images-eu.ssl-images-amazon.com/images/G/31/img24/Fashion/GW/June/Unrec/Deals-PC-3000._CB556306202_.jpg" alt="Big Sale Banner" class="hero-img">
+    <div class="hero-text">
+      <h1>Great Freedom Festival</h1>
+      <p>Up to 60% off on top categories. Shop now!</p>
+    </div>
+  </section>
+
+  <!-- Category Tiles -->
+  <section class="category-tiles">
+    <h2>Shop by Category</h2>
+    <div class="tiles-row">
+      <div
+        class="tile"
+        ng-repeat="cat in categories track by $index"
+        ng-if="cat !== 'All'"
+        ng-click="selectCategoryAndScroll(cat)"
+        title="{{cat}}"
+        aria-label="{{cat}}"
+      >
+        <span class="tile-icon">{{ getCategoryIcon(cat) }}</span>
+        <span class="tile-label">{{cat}}</span>
+      </div>
+    </div>
+  </section>
+  <section class="ai-recommendations-section" ng-if="isLoggedIn() && getPersonalizedRecommendations().length > 0">
+    <h2>Recommended for You</h2>
+    <p class="section-subtitle">Based on your shopping preferences and history</p>
+    <div class="product-list">
+      <div class="product-card" ng-repeat="product in getPersonalizedRecommendations()">
+        <h3><a href="product.html?id={{product.id}}">{{ product.name }}</a>
+          <span ng-if="product.discountedPrice < product.originalPrice" class="discount">🔥 {{ getDiscountPercent(product) }}% OFF!</span>
+        </h3>
+        <p>
+          <span ng-if="product.discountedPrice < product.originalPrice"><s>{{ product.originalPrice }}</s> <b>{{ product.discountedPrice }}</b></span>
+          <span ng-if="product.discountedPrice === product.originalPrice">{{ product.originalPrice }}</span>
+        </p>
+        
+    
+        
+        <p ng-if="lowStock(product)" class="low-stock">⚠️ Only {{ product.stock }} left!</p>
+        <button ng-click="addToCart(product)" ng-disabled="product.stock <= 0">
+          {{ product.stock > 0 ? 'Add to Cart' : 'Out of Stock' }}
+        </button>
+        <button ng-click="addToWishlist(product)" ng-if="isLoggedIn()">Add to Wishlist</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured/Deals Section -->
+  <section class="featured-section">
+    <h2>Today’s Deals & Top Picks</h2>
+    <div class="product-list">
+              <div class="product-card" ng-repeat="product in products | filter:filterProducts">
+          <h3><a href="product.html?id={{product.id}}">{{ product.name }}</a>
+            <span ng-if="product.discountedPrice < product.originalPrice" class="discount">🔥 {{ getDiscountPercent(product) }}% OFF!</span>
+          </h3>
+          <p>
+            <span ng-if="product.discountedPrice < product.originalPrice"><s>{{ product.originalPrice }}</s> <b>{{ product.discountedPrice }}</b></span>
+            <span ng-if="product.discountedPrice === product.originalPrice">{{ product.originalPrice }}</span>
+          </p>
+          
+          <!-- AI Price Prediction -->
+          <div class="ai-price-prediction" ng-if="getPricePrediction(product).mightDrop">
+            <div class="prediction-badge">
+              <span class="prediction-icon">📉</span>
+              <span class="prediction-text">Price might drop by ₹{{ getPricePrediction(product).predictedDrop }}</span>
+            </div>
+          </div>
+          
+          <p ng-if="lowStock(product)" class="low-stock">⚠️ Only {{ product.stock }} left!</p>
+          <button ng-click="addToCart(product)" ng-disabled="product.stock <= 0">
+            {{ product.stock > 0 ? 'Add to Cart' : 'Out of Stock' }}
+          </button>
+          <button ng-click="addToWishlist(product)" ng-if="isLoggedIn()">Add to Wishlist</button>
+        </div>
+    </div>
+  </section>
+
+  <!-- Product Grids by Category -->
+  <section class="category-grids">
+    <div ng-repeat="cat in categories track by $index"
+     ng-if="cat !== 'All' && products.some(p => p.category === cat && filterProducts(p))">
+      <h2>{{cat}}</h2>
+      <div class="product-list">
+        <div class="product-card" ng-repeat="product in products | filter:function(p){return p.category===cat && filterProducts(p)} | limitTo:9">
+          <h3><a href="product.html?id={{product.id}}">{{ product.name }}</a>
+            <span ng-if="product.discountedPrice < product.originalPrice" class="discount">🔥 {{ getDiscountPercent(product) }}% OFF!</span>
+          </h3>
+          <p>
+            <span ng-if="product.discountedPrice < product.originalPrice"><s>{{ product.originalPrice }}</s> <b>{{ product.discountedPrice }}</b></span>
+            <span ng-if="product.discountedPrice === product.originalPrice">{{ product.originalPrice }}</span>
+          </p>
+          <p ng-if="lowStock(product)" class="low-stock">⚠️ Only {{ product.stock }} left!</p>
+          <button ng-click="addToCart(product)" ng-disabled="product.stock <= 0">
+            {{ product.stock > 0 ? 'Add to Cart' : 'Out of Stock' }}
+          </button>
+          <button ng-click="addToWishlist(product)" ng-if="isLoggedIn()">Add to Wishlist</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <footer>
+    <p>&copy; 2025 EcomSite. Built by Devansh Chawla</p>
+  </footer>
+
+  <!-- Cart Sidebar -->
+<div class="cart-sidebar" ng-show="isCartOpen">
+  <div class="cart-header">
+    <h3>Your Cart</h3>
+    <button ng-click="closeCart()">✖</button>
+  </div>
+  <div ng-if="!showPayment">
+    <div ng-repeat="item in cart">AI
+      <p>{{ item.name }} - {{ item.price }}</p>
+    </div>  
+    <button ng-click="proceedToPayment()">Proceed to Payment</button>
+  </div>
+  <div ng-if="showPayment">
+    <table>
+      <tr>
+        <td colspan="3">
+          <h3>Payment</h3>
+          <div class="payment-options">
+            <label>
+              <input type="radio" ng-model="payment.method" value="card">
+              💳 Credit/Debit Card
+            </label>
+            <label>
+              <input type="radio" ng-model="payment.method" value="upi">
+              📲 UPI
+            </label>
+            <label>
+              <input type="radio" ng-model="payment.method" value="cod">
+              💵 Cash on Delivery
+            </label>
+          </div>
+          <button ng-click="proceedPayment()" class="pay-btn">Pay Now</button>
+        </td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+  <!-- Floating Button -->
+  <button id="chat-toggle"
+    style="position:fixed;bottom:20px;right:20px;background:linear-gradient(90deg,#6a11cb,#2575fc);color:white;border:none;padding:12px 20px;border-radius:25px;cursor:pointer;font-weight:bold;display:flex;align-items:center;gap:8px;box-shadow:0 4px 10px rgba(0,0,0,0.2);">
+    🤖 AI Assistant
+  </button>
+  <div id="chat-box"
+    style="position:fixed;bottom:80px;right:20px;width:300px;max-height:400px;border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,0.2);background:white;display:none;flex-direction:column;">
+    <div style="background:linear-gradient(90deg,#6a11cb,#2575fc);color:white;padding:10px;border-radius:10px 10px 0 0;display:flex;justify-content:space-between;align-items:center;">
+      <span>AI Shopping Assistant</span>
+      <span id="close-chat" style="cursor:pointer;">❌</span>
+    </div>
+    <div id="chat-body"
+      style="flex:1;padding:10px;overflow-y:auto;font-size:14px;">
+      <div style="margin:5px 0;padding:8px 10px;border-radius:8px;max-width:80%;background:#f1f1f1;color:black;margin-right:auto;">
+        Hello! I'm your e-commerce AI assistant. How can I help you?
+      </div>
+    </div>
+    <div style="display:flex;border-top:1px solid #ddd;">
+      <input type="text" id="user-input"
+        style="flex:1;border:none;padding:10px;outline:none;"
+        placeholder="Ask me anything...">
+      <button id="send-btn"
+        style="background:#2575fc;color:white;border:none;padding:10px 15px;cursor:pointer;">
+        ➤
+      </button>
+    </div>
+  </div>
+  <script>
+    window.onload = function() {
+      const chatToggle = document.getElementById("chat-toggle");
+      const chatBox = document.getElementById("chat-box");
+      const closeChat = document.getElementById("close-chat");
+      const sendBtn = document.getElementById("send-btn");
+      const userInput = document.getElementById("user-input");
+      const chatBody = document.getElementById("chat-body");
+
+      // Toggle chat box
+      chatToggle.addEventListener("click", () => {
+        chatBox.style.display = chatBox.style.display === "flex" ? "none" : "flex";
+      });
+
+      // Close chat
+      closeChat.addEventListener("click", () => {
+        chatBox.style.display = "none";
+      });
+
+      // Send message
+      function sendMessage() {
+        const message = userInput.value.trim();
+        if (message === "") return;
+
+        // User message
+        const userMsg = document.createElement("div");
+        userMsg.textContent = message;
+        userMsg.style.cssText =
+          "margin:5px 0;padding:8px 10px;border-radius:8px;max-width:80%;" +
+          "background:#2575fc;color:white;margin-left:auto;";
+        chatBody.appendChild(userMsg);
+
+        userInput.value = "";
+
+        // Bot reply (dummy)
+        const botMsg = document.createElement("div");
+        botMsg.textContent = "🤖 You said: " + message;
+        botMsg.style.cssText =
+          "margin:5px 0;padding:8px 10px;border-radius:8px;max-width:80%;" +
+          "background:#f1f1f1;color:black;margin-right:auto;";
+
+        setTimeout(() => {
+          chatBody.appendChild(botMsg);
+          chatBody.scrollTop = chatBody.scrollHeight;
+        }, 500);
+
+        chatBody.scrollTop = chatBody.scrollHeight;
+      }
+
+      sendBtn.addEventListener("click", sendMessage);
+      userInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") sendMessage();
+      });
+    };
+  </script>
+</body>
+</html>

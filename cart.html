@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="ecomApp" ng-controller="MainController">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Cart - EcomSite</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+  <script src="app.module.js"></script>
+  <script src="app.run.js"></script>
+  <script src="app.utils.js"></script>
+  <script src="app.data.js"></script>
+  <script src="main.controller.js"></script>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <h1>EcomSite</h1>
+    <nav>
+      <a href="index.html">Home</a> |
+      <a href="cart.html">Cart ({{ getTotalItems() }} items)</a> |
+      <a href="wishlist.html">Wishlist</a> |
+      <a href="profile.html" ng-if="isLoggedIn()">Profile</a>
+      <a href="#" ng-if="isLoggedIn()" ng-click="logout()">Logout</a>
+      <a href="login.html" ng-if="!isLoggedIn()">Login</a>
+    </nav>
+  </header>
+
+  <!-- Main -->
+  <main>
+    <h2>Your Cart</h2>
+<div class="budget-section">
+      <button ng-click="setBudget()">Set Budget</button>
+      <button ng-click="resetBudget()" ng-if="budget > 0" class="reset-budget-btn">Reset Budget</button>
+      <span ng-if="budget" class="budget-display">Budget: ₹{{ budget }}</span>
+      <span class="total-items">Total Items: {{ getTotalItems() }}</span>
+    </div>
+    
+    <!-- Empty Cart Message -->
+    <div ng-if="cart.length === 0">
+      <p>Your cart is empty. <a href="index.html">Go shopping!</a></p>
+    </div>
+
+      <!-- Cart Table -->
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Price (₹)</th>
+            <th>Qty</th>
+            <th>Total (₹)</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr ng-repeat="item in cart track by item.id">
+            <td>{{ item.name }}</td>
+            <td>{{ item.discountedPrice }}</td>
+            <td>
+              <button type="button" ng-click="updateQuantity(item, -1)">-</button>
+              {{ item.quantity }}
+              <button type="button" ng-click="updateQuantity(item, 1)">+</button>
+            </td>
+            <td>{{ item.discountedPrice * item.quantity }}</td>
+            <td><button type="button" class="btn btn-danger" ng-click="removeFromCart(item)">Remove</button></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Subtotal: ₹{{ getSubtotal() }}</h3>
+      <p><b>Note:</b> Discounts will be applied at checkout if eligible.</p>
+
+      <!-- Proceed to Payment -->
+      <button type="button" class="btn btn-primary" ng-click="openPaymentModal()">Proceed to Payment</button>
+    </div>
+
+  
+  <!-- Payment Modal -->
+  <div id="paymentModal" class="modal" ng-show="showPaymentModal">
+    <div class="modal-content">
+      <span class="close" ng-click="closePaymentModal()">&times;</span>
+      <h2>Payment</h2>
+
+        <form name="paymentForm" novalidate>
+          <!-- Payment Method -->
+          <label>
+            <input type="radio" ng-model="paymentMethod" value="card" required> Credit/Debit Card
+          </label><br>
+          <label>
+            <input type="radio" ng-model="paymentMethod" value="upi"> UPI
+          </label><br>
+          <label>
+            <input type="radio" ng-model="paymentMethod" value="cod"> Cash on Delivery
+          </label><br><br>
+
+          <!-- Card Details -->
+          <div ng-if="paymentMethod === 'card'">
+            <input type="text" placeholder="Card Number" ng-model="payment.cardNumber" required pattern="\\d{16}"><br>
+            <input type="text" placeholder="Name on Card" ng-model="payment.cardName" required><br>
+            <input type="text" placeholder="MM/YY" ng-model="payment.expiry" required pattern="\\d{2}/\\d{2}">
+            <input type="text" placeholder="CVV" ng-model="payment.cvv" required pattern="\\d{3}"><br>
+          </div>
+
+          <!-- UPI Details -->
+          <div ng-if="paymentMethod === 'upi'">
+            <input type="text" placeholder="UPI ID" ng-model="payment.upiId" required><br>
+          </div>
+
+          <button type="submit" class="btn btn-success" ng-click="payNow()" ng-disabled="paymentForm.$invalid">Pay Now</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <p>&copy; 2025 EcomSite. Built by Devansh Chawla</p>
+  </footer>
+
+</body>
+</html>

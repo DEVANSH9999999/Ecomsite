@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Product Details - EcomSite</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+ 
+<script src="app.module.js"></script>
+  <script src="app.run.js"></script>
+  <script src="app.utils.js"></script>
+  <script src="app.data.js"></script>
+  <script src="main.controller.js"></script>
+  <script src="product.controller.js"></script>
+  <script src="profile.controller.js"></script>
+  <script src="ai.search.service.js"></script>
+  <script src="ai.controllers.js"></script>
+
+</head>
+<body ng-app="ecomApp" ng-controller="ProductController">
+  <header>
+    <h1>EcomSite</h1>
+    <nav>
+      <div class="nav-links">
+        <a href="index.html">🏠 Home</a>
+        <a href="cart.html">🛒 Cart ({{ cart.length }})</a>
+        <a href="wishlist.html" ng-if="isLoggedIn()">❤️ Wishlist</a>
+        <a href="profile.html" ng-if="isLoggedIn()">👤 Profile</a>
+        <a href="#" ng-if="isLoggedIn()" ng-click="logout()">Logout</a>
+        <a href="login.html" ng-if="!isLoggedIn()">Login</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <div ng-if="product">
+      <h2>{{ product.name }}</h2>
+      <p>Category: {{ product.category }}</p>
+      <p>Price: <del>₹{{ product.originalPrice }}</del> <strong>₹{{ product.discountedPrice }}</strong></p>
+      <p>Discount: {{ product.discount }}%</p>
+      <div ng-if="product.stock > 0" style="color:red">
+        ⚠️ Only {{ product.stock }} left!
+      </div>
+      <div ng-if="product.stock > 0">
+        <button ng-click="addToCart(product)">Add to Cart</button>
+         <button ng-click="addToWishlist(product)">Add to Wishlist</button>
+        <span style="color:green">🔥 Special Discount on Checkout!</span>
+      </div>
+      <span ng-if="product.stock == 0" style="color:gray">Out of Stock</span>
+    </div>
+    <div ng-if="!product">
+      <p>{{ error }}</p>
+    </div>
+  </main>
+  <footer>
+    <p>&copy; 2025 EcomSite. Built by Devansh Chawla</p>
+  </footer>
+</body>
+</html>

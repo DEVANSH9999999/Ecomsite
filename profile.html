@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="ecomApp" ng-controller="ProfileController">
+<head>
+  <meta charset="UTF-8">
+  <title>Your Profile</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+  <script src="app.module.js"></script>
+  <script src="app.run.js"></script>
+  <script src="app.utils.js"></script>
+  <script src="profile.controller.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Your Profile</h1>
+    <nav>
+      <a href="index.html">Home</a> |
+      <a href="cart.html">Cart</a> |
+      <a href="wishlist.html">Wishlist</a> |
+      <a href="#" ng-click="logout()">Logout</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Profile Info</h2>
+    <p><b>Username:</b> {{ user.username }}</p>
+    <p><b>Email:</b> {{ user.email }}</p>
+
+    <h2>Order History</h2>
+    <div ng-if="orders.length === 0">
+      <p>No orders yet.</p>
+    </div>
+
+    <div ng-repeat="order in orders" class="order-card">
+      <h3>Order #{{ order.id }} <span class="date">{{ order.date }}</span></h3>
+      <p><b>Total:</b> ₹{{ order.total }}</p>
+      <ul>
+        <li ng-repeat="item in order.items">
+          {{ item.name }} × {{ item.quantity }} — ₹{{ item.discountedPrice * item.quantity }}
+        </li>
+      </ul>
+
+      <button class="btn btn-primary"
+              ng-if="!isTracking(order)"
+              ng-click="startTracking(order)">
+        📦 Track Delivery
+      </button>
+      <button class="btn btn-success"
+              ng-if="isTracking(order)">
+        ✅ Tracking Active
+      </button>
+    </div>
+
+    <!-- Live Delivery Tracking -->
+    <div ng-if="deliveryTracking.currentOrder">
+      <div class="tracking-box">
+        <h2>📦 Live Delivery Tracking</h2>
+        <p><b>Order #{{ deliveryTracking.currentOrder.id }}</b></p>
+
+        <!-- Controls -->
+        <div class="tracking-controls">
+          <button class="btn btn-info" ng-click="togglePause()">
+            {{ deliveryTracking.isPaused ? "▶ Resume" : "⏸ Pause" }}
+          </button>
+          <button class="btn btn-danger" ng-click="stopTracking()">⏹ Stop</button>
+        </div>
+
+        <!-- Current Status -->
+        <p>
+          📍 {{ deliveryTracking.locations[deliveryTracking.currentLocationIndex] }}
+          <span ng-if="!deliveryTracking.isDelivered">
+            ⏱ {{ formatTime(deliveryTracking.remainingTime) }} remaining
+          </span>
+          <span ng-if="deliveryTracking.isDelivered">✅ Delivered!</span>
+        </p>
+
+        <!-- Step Tracker -->
+        <div class="delivery-steps">
+          <div ng-repeat="location in deliveryTracking.locations track by $index"
+               class="step-card"
+               ng-class="{
+                 'completed': $index < deliveryTracking.currentLocationIndex,
+                 'active': $index === deliveryTracking.currentLocationIndex,
+                 'pending': $index > deliveryTracking.currentLocationIndex
+               }">
+
+            <!-- Completed -->
+            <span ng-if="$index < deliveryTracking.currentLocationIndex">
+              ✅ {{ location }}
+            </span>
+
+            <!-- Active -->
+            <span ng-if="$index === deliveryTracking.currentLocationIndex">
+              📍 {{ location }}
+              <span ng-if="!deliveryTracking.isDelivered">
+                ⏱ {{ formatTime(deliveryTracking.remainingTime) }} remaining
+              </span>
+            </span>
+
+            <!-- Pending -->
+            <span ng-if="$index > deliveryTracking.currentLocationIndex">
+              ⏳ {{ location }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Delivered -->
+      <div ng-if="deliveryTracking.isDelivered" class="delivered-box">
+        ✅ Your order has been delivered successfully!
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2025 EcomSite. Built by Devansh Chawla</p>
+  </footer>
+</body>
+</html>
